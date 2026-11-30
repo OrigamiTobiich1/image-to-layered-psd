@@ -46,3 +46,4 @@ Copy-Item -Recurse -Path '.\image-to-layered-psd' -Destination $dest
 
 
 
+高清化模块、安装方法与 fast / standard / ultra 模式的中英双语说明请参阅 [README](README.md#adaptive-image-enhancement--自适应图像高清化)。高清参考需要与原图对照；基础描摹不等于自动语义分层。

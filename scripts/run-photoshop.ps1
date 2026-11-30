@@ -1,0 +1,6 @@
+param([Parameter(Mandatory=$true)][string]$Script,[int]$TimeoutSeconds=90,[Parameter(Mandatory=$true)][string]$Log)
+$ErrorActionPreference='Stop'
+$scriptPath=(Resolve-Path -LiteralPath $Script).Path
+$start=Get-Date
+$job=Start-Job -ArgumentList $scriptPath -ScriptBlock { param($p) $ErrorActionPreference='Stop'; try { $app=New-Object -ComObject Photoshop.Application; $app.DoJavaScriptFile($p); 'COM_RETURNED' } catch { $_ | Out-String; exit 1 } }
+try { if (Wait-Job $job -Timeout $TimeoutSeconds) { $result=Receive-Job $job -ErrorAction Continue | Out-String; $state=$job.State; if ($state -ne 'Completed' -or $result -notmatch 'COM_RETURNED') { throw "Photoshop automation failed: $state $result" }; "$(Get-Date -Format o) SUCCESS $result" | Add-Content -LiteralPath $Log -Encoding UTF8 } else { "$(Get-Date -Format o) TIMEOUT after $TimeoutSeconds seconds; Photoshop may still be running" | Add-Content -LiteralPath $Log -Encoding UTF8; Stop-Job $job; exit 124 } } catch { "$(Get-Date -Format o) ERROR $_" | Add-Content -LiteralPath $Log -Encoding UTF8; throw } finally { Remove-Job $job -Force -ErrorAction SilentlyContinue; "duration_seconds=$([math]::Round(((Get-Date)-$start).TotalSeconds,2))" | Add-Content -LiteralPath $Log -Encoding UTF8 }
